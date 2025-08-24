@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-commerce Store</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        
+        .product-form {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input, button {
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+        
+        button {
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        button.delete {
+            background: #f44336;
+        }
+        
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .product-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            color: #fff;
+        }
+        
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .order-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            backdrop-filter: blur(10px);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>E-commerce Store</h1>
+        
+        <!-- Product Management -->
+        <div class="product-form">
+            <h2>Add New Product</h2>
+            <div class="form-grid">
+                <input type="text" id="productName" placeholder="Product Name">
+                <input type="number" id="productPrice" placeholder="Price">
+                <input type="text" id="productDesc" placeholder="Description">
+                <input type="text" id="productImage" placeholder="Image URL">
+                <input type="text" id="productCategory" placeholder="Category">
+                <input type="number" id="productStock" placeholder="Stock">
+            </div>
+            <button onclick="addProduct()">Add Product</button>
+        </div>
+
+        <h2>Products</h2>
+        <div id="productsList" class="products-grid">
+            <!-- Products will be loaded here -->
+        </div>
+
+        <!-- Order Tracking -->
+        <div class="order-section">
+            <h2>Order Tracking</h2>
+            <div class="form-grid">
+                <input type="text" id="orderId" placeholder="Order ID">
+                <button onclick="trackOrder()">Track Order</button>
+            </div>
+            <div id="orderStatus"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        
+        // Load products on page load
+        window.onload = loadProducts;
+
+        async function loadProducts() {
+            try {
+                const response = await fetch(`${API_BASE}/products`);
+                const products = await response.json();
+                displayProducts(products);
+            } catch (error) {
+                console.error('Error loading products:', error);
+            }
+        }
+
+        function displayProducts(products) {
+            const container = document.getElementById('productsList');
+            container.innerHTML = '';
+            
+            products.forEach(product => {
+                const productCard = `
+                    <div class="product-card">
+                        <img src="${product.image}" alt="${product.name}" class="product-image">
+                        <h3>${product.name}</h3>
+                        <p>${product.description}</p>
+                        <p>Price: $${product.price}</p>
+                        <p>Stock: ${product.stock}</p>
+                        <p>Category: ${product.category}</p>
+                        <button class="delete" onclick="deleteProduct('${product._id}')">Delete</button>
+                    </div>
+                `;
+                container.innerHTML += productCard;
+            });
+        }
+
+        async function addProduct() {
+            const product = {
+                name: document.getElementById('productName').value,
+                price: document.getElementById('productPrice').value,
+                description: document.getElementById('productDesc').value,
+                image: document.getElementById('productImage').value,
+                category: document.getElementById('productCategory').value,
+                stock: document.getElementById('productStock').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/products`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(product)
+                });
+                
+                if (response.ok) {
+                    // Clear form
+                    document.getElementById('productName').value = '';
+                    document.getElementById('productPrice').value = '';
+                    document.getElementById('productDesc').value = '';
+                    document.getElementById('productImage').value = '';
+                    document.getElementById('productCategory').value = '';
+                    document.getElementById('productStock').value = '';
+                    
+                    // Reload products
+                    loadProducts();
+                }
+            } catch (error) {
+                console.error('Error adding product:', error);
+            }
+        }
+
+        async function deleteProduct(id) {
+            try {
+                await fetch(`${API_BASE}/products/${id}`, {
+                    method: 'DELETE'
+                });
+                loadProducts();
+            } catch (error) {
+                console.error('Error deleting product:', error);
+            }
+        }
+
+        async function trackOrder() {
+            const orderId = document.getElementById('orderId').value;
+            if (!orderId) {
+                alert('Please enter an order ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/orders/${orderId}`);
+                const order = await response.json();
+                
+                const statusDiv = document.getElementById('orderStatus');
+                statusDiv.innerHTML = `
+                    <h3>Order Status</h3>
+                    <p>Order ID: ${order._id}</p>
+                    <p>Status: ${order.status}</p>
+                    <p>Payment Status: ${order.paymentStatus}</p>
+                    <p>Total Amount: $${order.totalAmount}</p>
+                    <p>Customer: ${order.customerName}</p>
+                `;
+            } catch (error) {
+                console.error('Error tracking order:', error);
+                document.getElementById('orderStatus').innerHTML = '<p>Order not found</p>';
+            }
+        }
+    </script>
+</body>
+</html>
